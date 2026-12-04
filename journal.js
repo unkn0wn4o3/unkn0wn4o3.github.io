@@ -302,7 +302,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // Owner login form (Step 8.4 hooks full backend auth)
-    document.getElementById('const loginForm = document.getElementById('owner-login-form');
+    const loginForm = document.getElementById('owner-login-form');
 const submitBtn = loginForm ? loginForm.querySelector('button[type="submit"]') : null;
 
 function setLoginError(msg) {
