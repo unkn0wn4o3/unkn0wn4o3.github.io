@@ -1,48 +1,12 @@
-// Initialize Supabase Client (Step 8.3 config)
+// Digital Journal 2.0 — Theme 04: Dark Amber / Warm Espresso
+// Clean client controller with Supabase Edge Function auth, session restore & logout
+
+const OWNER_LOGIN_URL = `${SUPABASE_CONFIG.SUPABASE_URL}/functions/v1/owner-login`;
+const STORAGE_KEY = 'unknown403_archive_v2_entries';
+
 const supabaseClient = (window.supabase && window.SUPABASE_CONFIG)
     ? window.supabase.createClient(SUPABASE_CONFIG.SUPABASE_URL, SUPABASE_CONFIG.SUPABASE_ANON_KEY)
     : null;
-const OWNER_LOGIN_URL = `${SUPABASE_CONFIG.SUPABASE_URL}/functions/v1/owner-login`;
-
-async function signInWithEdgeFunction(username, password) {
-    if (!supabaseClient) {
-        throw new Error("Supabase client isn't initialized bestie.");
-    }
-
-    const res = await fetch(OWNER_LOGIN_URL, {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-            "apikey": SUPABASE_CONFIG.SUPABASE_ANON_KEY,
-            "Authorization": `Bearer ${SUPABASE_CONFIG.SUPABASE_ANON_KEY}`
-        },
-        body: JSON.stringify({
-            username: username.trim().toLowerCase(),
-            password
-        })
-    });
-
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-        throw new Error(data.error || "Invalid username or password.");
-    }
-
-    if (!data.access_token || !data.refresh_token) {
-        throw new Error("Login response missing session tokens.");
-    }
-
-    const { data: sessionData, error: sessionError } = await supabaseClient.auth.setSession({
-        access_token: data.access_token,
-        refresh_token: data.refresh_token
-    });
-
-    if (sessionError) {
-        throw sessionError;
-    }
-
-    return sessionData;
-}
-const STORAGE_KEY = 'unknown403_archive_v2_entries';
 
 const DEFAULT_ENTRIES = [
     {
@@ -55,7 +19,7 @@ const DEFAULT_ENTRIES = [
         tags: ['lore', 'espresso-vibes', 'w'],
         link: 'index.html',
         image: '',
-        description: 'built a dedicated space for personal lore, project drops & random brain waves. warm espresso aesthetic, zero corporate cringe, straight vibes.'
+        description: 'built a dedicated space for personal lore, project drops & random brain waves. warm espresso aesthetic, zero corporate cringe.'
     },
     {
         id: 'entry-2',
@@ -71,362 +35,502 @@ const DEFAULT_ENTRIES = [
     },
     {
         id: 'entry-3',
-        title: 'survived another week of overthinking',
+        title: '3am brain dump that actually made sense',
         date: '2026-11-15',
-        category: 'Memories',
-        visibility: 'public',
+        category: 'Personal',
+        visibility: 'private',
         featured: false,
-        tags: ['real', 'coffee', 'side-quest'],
+        tags: ['3am', 'private', 'thoughts'],
         link: '',
         image: '',
-        description: 'lowkey proud of getting stuff done even when my brain had 47 tabs open.'
+        description: 'locked inside the vault so only owner mode can peep this one.'
     }
 ];
 
-let entries = loadEntries();
-let activeCategory = 'All';
+let entries = [];
 let isOwnerUnlocked = false;
+let activeSection = 'overview';
+let activeCategory = 'All';
+let searchQuery = '';
 
 function loadEntries() {
     try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_ENTRIES));
-            return [...DEFAULT_ENTRIES];
+            entries = [...DEFAULT_ENTRIES];
+            saveEntries();
+            return;
         }
         const parsed = JSON.parse(raw);
-        return Array.isArray(parsed) ? parsed : [...DEFAULT_ENTRIES];
+        entries = Array.isArray(parsed) && parsed.length ? parsed : [...DEFAULT_ENTRIES];
     } catch (_) {
-        return [...DEFAULT_ENTRIES];
+        entries = [...DEFAULT_ENTRIES];
     }
 }
 
 function saveEntries() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+    } catch (_) {
+        // Ignore storage quota issues
+    }
 }
 
-function escapeHtml(str) {
-    return String(str || '')
+function escapeHtml(str = '') {
+    return String(str)
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 }
 
-function updateDashboard() {
-    const publicEntries = entries.filter(e => e.visibility === 'public');
-    const projectsCount = entries.filter(e => e.category === 'Projects').length;
-    const memoriesCount = entries.filter(e => e.category === 'Memories').length;
-
-    document.getElementById('stat-total').textContent = String(entries.length).padStart(3, '0');
-    document.getElementById('stat-projects').textContent = String(projectsCount).padStart(3, '0');
-    document.getElementById('stat-memories').textContent = String(memoriesCount).padStart(3, '0');
+function getVisibleEntries() {
+    return entries.filter((item) => {
+        if (item.visibility === 'private' && !isOwnerUnlocked) {
+            return false;
+        }
+        if (activeCategory && activeCategory !== 'All' && item.category !== activeCategory) {
+            return false;
+        }
+        if (searchQuery) {
+            const q = searchQuery.toLowerCase();
+            const haystack = [
+                item.title,
+                item.category,
+                item.description,
+                Array.isArray(item.tags) ? item.tags.join(' ') : ''
+            ].join(' ').toLowerCase();
+            if (!haystack.includes(q)) return false;
+        }
+        return true;
+    });
 }
 
-function renderCard(entry, showOwnerControls = false) {
-    const tagsHtml = (entry.tags || [])
-        .filter(Boolean)
-        .map(t => `<span class="tag-pill">#${escapeHtml(t.trim())}</span>`)
-        .join('');
+function updateStats() {
+    const publicCount = entries.filter((e) => e.visibility === 'public').length;
+    const totalCount = isOwnerUnlocked ? entries.length : publicCount;
+    const statTotal = document.getElementById('stat-total');
+    const statProjects = document.getElementById('stat-projects');
+    const statFeatured = document.getElementById('stat-featured');
 
-    const visBadge = `<span class="badge-amber">${escapeHtml(entry.visibility)}</span>`;
-    const linkHtml = entry.link
-        ? `<a href="${escapeHtml(entry.link)}" class="text-link-btn" style="margin-left:10px;">open link &rarr;</a>`
+    if (statTotal) statTotal.textContent = String(totalCount).padStart(3, '0');
+    if (statProjects) {
+        const projCount = entries.filter((e) => e.category === 'Projects' && (e.visibility === 'public' || isOwnerUnlocked)).length;
+        statProjects.textContent = String(projCount).padStart(3, '0');
+    }
+    if (statFeatured) {
+        const featCount = entries.filter((e) => e.featured && (e.visibility === 'public' || isOwnerUnlocked)).length;
+        statFeatured.textContent = String(featCount).padStart(3, '0');
+    }
+}
+
+function renderEntryCard(item) {
+    const tagsHtml = Array.isArray(item.tags) && item.tags.length
+        ? `<div class="entry-tags">${item.tags.map((t) => `<span class="tag-pill">#${escapeHtml(t)}</span>`).join('')}</div>`
         : '';
-
-    const ownerButtons = showOwnerControls
-        ? `<div class="card-actions">
-             <div>
-               <button class="btn-ghost" onclick="editEntry('${entry.id}')">edit</button>
-               <button class="btn-ghost" onclick="deleteEntry('${entry.id}')">delete</button>
-             </div>
-             <button class="text-link-btn" onclick="openEntryModal('${entry.id}')">view full &rarr;</button>
-           </div>`
-        : `<div class="card-actions">
-             <button class="text-link-btn" onclick="openEntryModal('${entry.id}')">read entry &rarr;</button>
-             ${linkHtml}
-           </div>`;
+    const linkHtml = item.link
+        ? `<a href="${escapeHtml(item.link)}" class="entry-link">open link &rarr;</a>`
+        : '';
+    const lockBadge = item.visibility === 'private'
+        ? `<span class="badge-private">private 🔒</span>`
+        : `<span class="badge-public">public</span>`;
 
     return `
-        <article class="entry-item">
-            <div class="card-top-row">
-                <span class="mono-meta">${escapeHtml(entry.date)} • ${escapeHtml(entry.category)}</span>
-                ${visBadge}
+        <article class="entry-card ${item.featured ? 'featured' : ''}" data-id="${escapeHtml(item.id)}">
+            <div class="entry-meta">
+                <span>${escapeHtml(item.date || '')}</span>
+                <span>•</span>
+                <span>${escapeHtml(item.category || 'General')}</span>
+                ${lockBadge}
             </div>
-            <h3 class="entry-item-title">${escapeHtml(entry.title)}</h3>
-            <p class="body-copy">${escapeHtml(entry.description)}</p>
-            <div class="entry-tags">${tagsHtml}</div>
-            ${ownerButtons}
+            <h3 class="entry-title">${escapeHtml(item.title || 'untitled log')}</h3>
+            <p class="entry-desc">${escapeHtml(item.description || '')}</p>
+            ${tagsHtml}
+            ${linkHtml ? `<div class="entry-actions">${linkHtml}</div>` : ''}
         </article>
     `;
 }
 
+function renderOverview() {
+    const container = document.getElementById('featured-entries') || document.getElementById('overview-featured');
+    if (!container) return;
+    const visible = getVisibleEntries();
+    const featured = visible.filter((e) => e.featured);
+    const list = featured.length ? featured : visible.slice(0, 2);
+    container.innerHTML = list.length
+        ? list.map(renderEntryCard).join('')
+        : `<p class="empty-state">no matching logs found rn bestie.</p>`;
+}
+
 function renderTimeline() {
-    const query = (document.getElementById('search-input').value || '').toLowerCase().trim();
-    const sortOrder = document.getElementById('sort-order').value;
-    const yearFilter = document.getElementById('year-filter').value;
-
-    let filtered = entries.filter(e => {
-        if (!isOwnerUnlocked && e.visibility !== 'public') return false;
-        if (yearFilter !== 'all' && !String(e.date || '').startsWith(yearFilter)) return false;
-        if (!query) return true;
-        const hay = `${e.title} ${e.description} ${e.category} ${(e.tags || []).join(' ')}`.toLowerCase();
-        return hay.includes(query);
-    });
-
-    filtered.sort((a, b) => {
-        return sortOrder === 'newest'
-            ? String(b.date).localeCompare(String(a.date))
-            : String(a.date).localeCompare(String(b.date));
-    });
-
-    const container = document.getElementById('timeline-list');
-    if (!filtered.length) {
-        container.innerHTML = `<div class="vault-card"><p class="body-copy">nothing matched that search bestie. try another word.</p></div>`;
-        return;
-    }
-    container.innerHTML = filtered.map(e => renderCard(e, false)).join('');
+    const container = document.getElementById('timeline-list') || document.getElementById('timeline-entries');
+    if (!container) return;
+    const sorted = [...getVisibleEntries()].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+    container.innerHTML = sorted.length
+        ? sorted.map(renderEntryCard).join('')
+        : `<p class="empty-state">nothing matches that filter yet.</p>`;
 }
 
 function renderCategories() {
-    const filtered = entries.filter(e => {
-        if (!isOwnerUnlocked && e.visibility !== 'public') return false;
-        if (activeCategory === 'All') return true;
-        return e.category === activeCategory;
-    });
-
-    const container = document.getElementById('category-results');
-    if (!filtered.length) {
-        container.innerHTML = `<div class="vault-card"><p class="body-copy">no entries in this vibe yet.</p></div>`;
-        return;
-    }
-    container.innerHTML = filtered.map(e => renderCard(e, false)).join('');
+    const container = document.getElementById('category-entries') || document.getElementById('categories-list');
+    if (!container) return;
+    const visible = getVisibleEntries();
+    container.innerHTML = visible.length
+        ? visible.map(renderEntryCard).join('')
+        : `<p class="empty-state">zero entries in this vibe check.</p>`;
 }
 
 function renderOwnerList() {
-    const container = document.getElementById('owner-entries-list');
-    container.innerHTML = entries.map(e => renderCard(e, true)).join('');
+    const container = document.getElementById('owner-entries-list') || document.getElementById('vault-entries-list');
+    if (!container) return;
+    if (!isOwnerUnlocked) {
+        container.innerHTML = '';
+        return;
+    }
+    container.innerHTML = entries.map((item) => `
+        <div class="owner-entry-row" data-id="${escapeHtml(item.id)}">
+            <div>
+                <strong>${escapeHtml(item.title)}</strong>
+                <span class="mono-meta"> [${escapeHtml(item.visibility)} • ${escapeHtml(item.category)}]</span>
+            </div>
+            <div class="owner-row-actions">
+                <button type="button" class="btn-edit-entry" data-edit-id="${escapeHtml(item.id)}">edit</button>
+                <button type="button" class="btn-delete-entry" data-delete-id="${escapeHtml(item.id)}">delete</button>
+            </div>
+        </div>
+    `).join('');
 }
 
-function openEntryModal(id) {
-    const item = entries.find(e => e.id === id);
-    if (!item) return;
-    const modal = document.getElementById('reader-modal');
-    const content = document.getElementById('reader-content');
-    const imgHtml = item.image
-        ? `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}" style="max-width:100%;border-radius:8px;margin:14px 0;">`
-        : '';
+function syncVaultVisibility() {
+    const lockedBox = document.getElementById('private-locked-box');
+    const unlockedBox = document.getElementById('private-unlocked-box');
+    const authModal = document.getElementById('auth-modal');
 
-    content.innerHTML = `
-        <div class="mono-meta" style="margin-bottom:8px;">${escapeHtml(item.date)} • ${escapeHtml(item.category)} • ${escapeHtml(item.visibility)}</div>
-        <h2 style="font-size:1.6rem;margin-bottom:10px;">${escapeHtml(item.title)}</h2>
-        ${imgHtml}
-        <p class="body-copy" style="white-space:pre-line;">${escapeHtml(item.description)}</p>
-    `;
-    modal.classList.remove('hidden');
-}
+    if (isOwnerUnlocked) {
+        if (lockedBox) lockedBox.classList.add('hidden');
+        if (unlockedBox) unlockedBox.classList.remove('hidden');
+        if (authModal) authModal.classList.add('hidden');
+    } else {
+        if (lockedBox) lockedBox.classList.remove('hidden');
+        if (unlockedBox) unlockedBox.classList.add('hidden');
+    }
 
-function editEntry(id) {
-    const item = entries.find(e => e.id === id);
-    if (!item) return;
-    document.getElementById('entry-id').value = item.id;
-    document.getElementById('entry-title').value = item.title;
-    document.getElementById('entry-date').value = item.date;
-    document.getElementById('entry-category').value = item.category;
-    document.getElementById('entry-visibility').value = item.visibility;
-    document.getElementById('entry-tags').value = (item.tags || []).join(', ');
-    document.getElementById('entry-link').value = item.link || '';
-    document.getElementById('entry-image').value = item.image || '';
-    document.getElementById('entry-desc').value = item.description;
-    document.getElementById('entry-featured').checked = Boolean(item.featured);
-    document.getElementById('editor-mode-label').textContent = 'editing entry';
-}
-
-function deleteEntry(id) {
-    if (!confirm('fr delete this entry? cannot undo unless u got a backup.')) return;
-    entries = entries.filter(e => e.id !== id);
-    saveEntries();
-    updateDashboard();
+    updateStats();
+    renderOverview();
     renderTimeline();
     renderCategories();
     renderOwnerList();
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-    // Tab switching
-    const pills = document.querySelectorAll('.nav-pill');
-    const panels = document.querySelectorAll('.panel-section');
-
-    function switchTab(tabName) {
-        pills.forEach(p => p.classList.toggle('active', p.dataset.tab === tabName));
-        panels.forEach(sec => sec.classList.toggle('hidden', sec.id !== `tab-${tabName}`));
-    }
-
-    pills.forEach(pill => {
-        pill.addEventListener('click', () => switchTab(pill.dataset.tab));
-    });
-
-    document.getElementById('quick-new-entry-btn').addEventListener('click', () => {
-        switchTab('private');
-        if (!isOwnerUnlocked) {
-            document.getElementById('auth-modal').classList.remove('hidden');
+function switchSection(sectionName) {
+    activeSection = sectionName;
+    const sections = document.querySelectorAll('[data-section], .journal-section, .archive-section');
+    sections.forEach((sec) => {
+        const key = sec.getAttribute('data-section') || sec.id.replace(/^section-/, '');
+        if (!key) return;
+        if (key === sectionName) {
+            sec.classList.remove('hidden');
+            sec.classList.add('active');
+        } else {
+            sec.classList.add('hidden');
+            sec.classList.remove('active');
         }
     });
 
-    // Category chips
-    document.querySelectorAll('.chip').forEach(chip => {
+    const navBtns = document.querySelectorAll('[data-nav], .nav-tab, .section-tab');
+    navBtns.forEach((btn) => {
+        const target = btn.getAttribute('data-nav') || btn.getAttribute('data-section') || btn.dataset.target || '';
+        if (target && target.includes(sectionName)) {
+            btn.classList.add('active');
+        } else if (target) {
+            btn.classList.remove('active');
+        }
+    });
+}
+
+async function signInWithEdgeFunction(username, password) {
+    if (!supabaseClient) {
+        throw new Error("Supabase client isn't initialized bestie.");
+    }
+
+    const res = await fetch(OWNER_LOGIN_URL, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'apikey': SUPABASE_CONFIG.SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${SUPABASE_CONFIG.SUPABASE_ANON_KEY}`
+        },
+        body: JSON.stringify({
+            username: username.trim().toLowerCase(),
+            password
+        })
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+        throw new Error(data.error || 'Invalid username or password.');
+    }
+
+    if (!data.access_token || !data.refresh_token) {
+        throw new Error('Login response missing session tokens.');
+    }
+
+    const { data: sessionData, error: sessionError } = await supabaseClient.auth.setSession({
+        access_token: data.access_token,
+        refresh_token: data.refresh_token
+    });
+
+    if (sessionError) {
+        throw sessionError;
+    }
+
+    return sessionData;
+}
+
+async function restoreSession() {
+    if (!supabaseClient || !supabaseClient.auth) {
+        isOwnerUnlocked = false;
+        syncVaultVisibility();
+        return;
+    }
+
+    try {
+        const { data, error } = await supabaseClient.auth.getSession();
+        if (error) {
+            console.warn('Session check failed:', error.message);
+            isOwnerUnlocked = false;
+        } else {
+            isOwnerUnlocked = Boolean(data && data.session);
+        }
+    } catch (_) {
+        isOwnerUnlocked = false;
+    }
+
+    syncVaultVisibility();
+}
+
+async function signOutOwner() {
+    if (supabaseClient && supabaseClient.auth) {
+        try {
+            await supabaseClient.auth.signOut();
+        } catch (_) {
+            // Still lock UI locally
+        }
+    }
+    isOwnerUnlocked = false;
+    syncVaultVisibility();
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+    loadEntries();
+
+    // Navigation buttons
+    document.querySelectorAll('[data-nav]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const target = btn.getAttribute('data-nav');
+            if (target) switchSection(target);
+        });
+    });
+
+    // Category filter chips
+    document.querySelectorAll('[data-category]').forEach((chip) => {
         chip.addEventListener('click', () => {
-            document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+            activeCategory = chip.getAttribute('data-category') || 'All';
+            document.querySelectorAll('[data-category]').forEach((c) => c.classList.remove('active'));
             chip.classList.add('active');
-            activeCategory = chip.dataset.cat;
+            renderOverview();
+            renderTimeline();
             renderCategories();
         });
     });
 
-    // Search & filters
-    document.getElementById('search-input').addEventListener('input', renderTimeline);
-    document.getElementById('sort-order').addEventListener('change', renderTimeline);
-    document.getElementById('year-filter').addEventListener('change', renderTimeline);
-
-    // Modals
-    const authModal = document.getElementById('auth-modal');
-    const readerModal = document.getElementById('reader-modal');
-
-    document.getElementById('open-auth-modal-btn').addEventListener('click', () => authModal.classList.remove('hidden'));
-    document.getElementById('close-auth-btn').addEventListener('click', () => authModal.classList.add('hidden'));
-    document.getElementById('close-reader-btn').addEventListener('click', () => readerModal.classList.add('hidden'));
-
-    window.addEventListener('click', (e) => {
-        if (e.target === authModal) authModal.classList.add('hidden');
-        if (e.target === readerModal) readerModal.classList.add('hidden');
-    });
-
-    // Owner login form (Step 8.4 hooks full backend auth)
-    const loginForm = document.getElementById('owner-login-form');
-const submitBtn = loginForm ? loginForm.querySelector('button[type="submit"]') : null;
-
-function setLoginError(msg) {
-    let errEl = document.getElementById('auth-error-msg');
-    if (!errEl && loginForm) {
-        errEl = document.createElement('p');
-        errEl.id = 'auth-error-msg';
-        errEl.className = 'mono-meta';
-        errEl.style.color = '#e07a5f';
-        errEl.style.marginTop = '10px';
-        loginForm.appendChild(errEl);
-    }
-    if (errEl) errEl.textContent = msg || '';
-}
-
-if (loginForm) {
-    loginForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        setLoginError('');
-
-        const username = document.getElementById('auth-username').value;
-        const password = document.getElementById('auth-password').value;
-
-        if (submitBtn) {
-            submitBtn.disabled = true;
-            submitBtn.textContent = 'signing in...';
-        }
-
-        try {
-            await signInWithEdgeFunction(username, password);
-            isOwnerUnlocked = true;
-            loginForm.reset();
-            document.getElementById('auth-modal').classList.add('hidden');
-            document.getElementById('private-locked-box').classList.add('hidden');
-            document.getElementById('private-unlocked-box').classList.remove('hidden');
-            renderOwnerList();
+    // Search input
+    const searchInput = document.getElementById('journal-search') || document.getElementById('search-input');
+    if (searchInput) {
+        searchInput.addEventListener('input', (e) => {
+            searchQuery = e.target.value.trim();
+            renderOverview();
             renderTimeline();
             renderCategories();
-        } catch (err) {
-            setLoginError(err.message || "Couldn't sign in rn.");
-        } finally {
+        });
+    }
+
+    // Auth modal controls
+    const authModal = document.getElementById('auth-modal');
+    const readerModal = document.getElementById('reader-modal');
+    const openAuthBtn = document.getElementById('open-auth-modal-btn');
+    const closeAuthBtn = document.getElementById('close-auth-btn');
+    const closeReaderBtn = document.getElementById('close-reader-btn');
+
+    if (openAuthBtn && authModal) {
+        openAuthBtn.addEventListener('click', () => authModal.classList.remove('hidden'));
+    }
+    if (closeAuthBtn && authModal) {
+        closeAuthBtn.addEventListener('click', () => authModal.classList.add('hidden'));
+    }
+    if (closeReaderBtn && readerModal) {
+        closeReaderBtn.addEventListener('click', () => readerModal.classList.add('hidden'));
+    }
+
+    window.addEventListener('click', (e) => {
+        if (authModal && e.target === authModal) authModal.classList.add('hidden');
+        if (readerModal && e.target === readerModal) readerModal.classList.add('hidden');
+    });
+
+    // Owner login form
+    const loginForm = document.getElementById('owner-login-form');
+    const submitBtn = loginForm ? loginForm.querySelector('button[type="submit"]') : null;
+
+    function setLoginError(msg) {
+        let errEl = document.getElementById('auth-error-msg');
+        if (!errEl && loginForm) {
+            errEl = document.createElement('p');
+            errEl.id = 'auth-error-msg';
+            errEl.className = 'mono-meta';
+            errEl.style.color = '#e07a5f';
+            errEl.style.marginTop = '10px';
+            loginForm.appendChild(errEl);
+        }
+        if (errEl) errEl.textContent = msg || '';
+    }
+
+    if (loginForm) {
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            setLoginError('');
+
+            const usernameInput = document.getElementById('auth-username');
+            const passwordInput = document.getElementById('auth-password');
+            const username = usernameInput ? usernameInput.value : '';
+            const password = passwordInput ? passwordInput.value : '';
+
             if (submitBtn) {
-                submitBtn.disabled = false;
-                submitBtn.textContent = 'sign in';
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'signing in...';
             }
-        }
-    });
-}
 
-    // Editor form submit
-    document.getElementById('journal-editor-form').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const existingId = document.getElementById('entry-id').value;
-        const record = {
-            id: existingId || `entry-${Date.now()}`,
-            title: document.getElementById('entry-title').value.trim(),
-            date: document.getElementById('entry-date').value,
-            category: document.getElementById('entry-category').value,
-            visibility: document.getElementById('entry-visibility').value,
-            tags: document.getElementById('entry-tags').value.split(',').map(s => s.trim()).filter(Boolean),
-            link: document.getElementById('entry-link').value.trim(),
-            image: document.getElementById('entry-image').value.trim(),
-            description: document.getElementById('entry-desc').value.trim(),
-            featured: document.getElementById('entry-featured').checked
-        };
-
-        if (existingId) {
-            entries = entries.map(item => item.id === existingId ? record : item);
-        } else {
-            entries.unshift(record);
-        }
-
-        saveEntries();
-        document.getElementById('journal-editor-form').reset();
-        document.getElementById('entry-id').value = '';
-        document.getElementById('editor-mode-label').textContent = 'create new entry';
-
-        updateDashboard();
-        renderTimeline();
-        renderCategories();
-        renderOwnerList();
-    });
-
-    document.getElementById('cancel-edit-btn').addEventListener('click', () => {
-        document.getElementById('journal-editor-form').reset();
-        document.getElementById('entry-id').value = '';
-        document.getElementById('editor-mode-label').textContent = 'create new entry';
-    });
-
-    // Export / Import JSON backup
-    document.getElementById('export-json-btn').addEventListener('click', () => {
-        const blob = new Blob([JSON.stringify(entries, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'the-archive-backup.json';
-        a.click();
-        URL.revokeObjectURL(url);
-        document.getElementById('backup-status').textContent = 'exported backup JSON successfully.';
-    });
-
-    document.getElementById('import-json-input').addEventListener('change', (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (ev) => {
             try {
-                const imported = JSON.parse(ev.target.result);
-                if (!Array.isArray(imported)) throw new Error('invalid format');
-                entries = imported;
+                await signInWithEdgeFunction(username, password);
+                isOwnerUnlocked = true;
+                loginForm.reset();
+                syncVaultVisibility();
+            } catch (err) {
+                setLoginError(err.message || "Couldn't sign in rn.");
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'sign in';
+                }
+            }
+        });
+    }
+
+    // Logout button if present
+    const logoutBtn = document.getElementById('owner-logout-btn') || document.getElementById('logout-btn');
+    if (logoutBtn) {
+        logoutBtn.addEventListener('click', async () => {
+            await signOutOwner();
+        });
+    }
+
+    // Editor form submit (create & edit)
+    const editorForm = document.getElementById('journal-editor-form');
+    if (editorForm) {
+        editorForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (!isOwnerUnlocked) {
+                alert('Unlock owner mode first bestie.');
+                return;
+            }
+
+            const existingIdEl = document.getElementById('entry-id');
+            const existingId = existingIdEl ? existingIdEl.value.trim() : '';
+            const titleEl = document.getElementById('entry-title');
+            const dateEl = document.getElementById('entry-date');
+            const categoryEl = document.getElementById('entry-category');
+            const visibilityEl = document.getElementById('entry-visibility');
+            const tagsEl = document.getElementById('entry-tags');
+            const linkEl = document.getElementById('entry-link');
+            const imageEl = document.getElementById('entry-image');
+            const descEl = document.getElementById('entry-desc');
+            const featuredEl = document.getElementById('entry-featured');
+
+            const record = {
+                id: existingId || `entry-${Date.now()}`,
+                title: titleEl ? titleEl.value.trim() : 'untitled log',
+                date: dateEl && dateEl.value ? dateEl.value : new Date().toISOString().slice(0, 10),
+                category: categoryEl ? categoryEl.value : 'Projects',
+                visibility: visibilityEl ? visibilityEl.value : 'public',
+                tags: tagsEl ? tagsEl.value.split(',').map((s) => s.trim()).filter(Boolean) : [],
+                link: linkEl ? linkEl.value.trim() : '',
+                image: imageEl ? imageEl.value.trim() : '',
+                description: descEl ? descEl.value.trim() : '',
+                featured: featuredEl ? Boolean(featuredEl.checked) : false
+            };
+
+            if (existingId) {
+                entries = entries.map((item) => (item.id === existingId ? record : item));
+            } else {
+                entries.unshift(record);
+            }
+
+            saveEntries();
+            editorForm.reset();
+            if (existingIdEl) existingIdEl.value = '';
+            updateStats();
+            renderOverview();
+            renderTimeline();
+            renderCategories();
+            renderOwnerList();
+        });
+    }
+
+    // Owner edit/delete delegation
+    const ownerListEl = document.getElementById('owner-entries-list') || document.getElementById('vault-entries-list');
+    if (ownerListEl) {
+        ownerListEl.addEventListener('click', (e) => {
+            if (!isOwnerUnlocked) return;
+            const editId = e.target.getAttribute('data-edit-id');
+            const deleteId = e.target.getAttribute('data-delete-id');
+
+            if (editId) {
+                const target = entries.find((item) => item.id === editId);
+                if (!target) return;
+                const setVal = (id, val) => {
+                    const el = document.getElementById(id);
+                    if (el) el.value = val;
+                };
+                setVal('entry-id', target.id);
+                setVal('entry-title', target.title || '');
+                setVal('entry-date', target.date || '');
+                setVal('entry-category', target.category || 'Projects');
+                setVal('entry-visibility', target.visibility || 'public');
+                setVal('entry-tags', Array.isArray(target.tags) ? target.tags.join(', ') : '');
+                setVal('entry-link', target.link || '');
+                setVal('entry-image', target.image || '');
+                setVal('entry-desc', target.description || '');
+                const featEl = document.getElementById('entry-featured');
+                if (featEl) featEl.checked = Boolean(target.featured);
+            } else if (deleteId) {
+                entries = entries.filter((item) => item.id !== deleteId);
                 saveEntries();
-                updateDashboard();
+                updateStats();
+                renderOverview();
                 renderTimeline();
                 renderCategories();
                 renderOwnerList();
-                document.getElementById('backup-status').textContent = 'imported backup successfully bestie!';
-            } catch (_) {
-                document.getElementById('backup-status').textContent = 'bruh that JSON file was invalid.';
             }
-        };
-        reader.readAsText(file);
-    });
+        });
+    }
 
-    updateDashboard();
-    renderTimeline();
-    renderCategories();
+    // Keep UI synced with Supabase auth changes
+    if (supabaseClient && supabaseClient.auth && typeof supabaseClient.auth.onAuthStateChange === 'function') {
+        supabaseClient.auth.onAuthStateChange((_event, session) => {
+            isOwnerUnlocked = Boolean(session);
+            syncVaultVisibility();
+        });
+    }
+
+    await restoreSession();
 });
