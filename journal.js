@@ -350,16 +350,7 @@ if (loginForm) {
             }
         }
     });
-}').addEventListener('submit', (e) => {
-        e.preventDefault();
-        isOwnerUnlocked = true;
-        authModal.classList.add('hidden');
-        document.getElementById('private-locked-box').classList.add('hidden');
-        document.getElementById('private-unlocked-box').classList.remove('hidden');
-        renderOwnerList();
-        renderTimeline();
-        renderCategories();
-    });
+}
 
     // Editor form submit
     document.getElementById('journal-editor-form').addEventListener('submit', (e) => {
