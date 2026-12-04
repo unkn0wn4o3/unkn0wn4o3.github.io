@@ -2,7 +2,46 @@
 const supabaseClient = (window.supabase && window.SUPABASE_CONFIG)
     ? window.supabase.createClient(SUPABASE_CONFIG.SUPABASE_URL, SUPABASE_CONFIG.SUPABASE_ANON_KEY)
     : null;
+const OWNER_LOGIN_URL = `${SUPABASE_CONFIG.SUPABASE_URL}/functions/v1/owner-login`;
 
+async function signInWithEdgeFunction(username, password) {
+    if (!supabaseClient) {
+        throw new Error("Supabase client isn't initialized bestie.");
+    }
+
+    const res = await fetch(OWNER_LOGIN_URL, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "apikey": SUPABASE_CONFIG.SUPABASE_ANON_KEY,
+            "Authorization": `Bearer ${SUPABASE_CONFIG.SUPABASE_ANON_KEY}`
+        },
+        body: JSON.stringify({
+            username: username.trim().toLowerCase(),
+            password
+        })
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+        throw new Error(data.error || "Invalid username or password.");
+    }
+
+    if (!data.access_token || !data.refresh_token) {
+        throw new Error("Login response missing session tokens.");
+    }
+
+    const { data: sessionData, error: sessionError } = await supabaseClient.auth.setSession({
+        access_token: data.access_token,
+        refresh_token: data.refresh_token
+    });
+
+    if (sessionError) {
+        throw sessionError;
+    }
+
+    return sessionData;
+}
 const STORAGE_KEY = 'unknown403_archive_v2_entries';
 
 const DEFAULT_ENTRIES = [
@@ -263,7 +302,55 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // Owner login form (Step 8.4 hooks full backend auth)
-    document.getElementById('owner-login-form').addEventListener('submit', (e) => {
+    document.getElementById('const loginForm = document.getElementById('owner-login-form');
+const submitBtn = loginForm ? loginForm.querySelector('button[type="submit"]') : null;
+
+function setLoginError(msg) {
+    let errEl = document.getElementById('auth-error-msg');
+    if (!errEl && loginForm) {
+        errEl = document.createElement('p');
+        errEl.id = 'auth-error-msg';
+        errEl.className = 'mono-meta';
+        errEl.style.color = '#e07a5f';
+        errEl.style.marginTop = '10px';
+        loginForm.appendChild(errEl);
+    }
+    if (errEl) errEl.textContent = msg || '';
+}
+
+if (loginForm) {
+    loginForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        setLoginError('');
+
+        const username = document.getElementById('auth-username').value;
+        const password = document.getElementById('auth-password').value;
+
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'signing in...';
+        }
+
+        try {
+            await signInWithEdgeFunction(username, password);
+            isOwnerUnlocked = true;
+            loginForm.reset();
+            document.getElementById('auth-modal').classList.add('hidden');
+            document.getElementById('private-locked-box').classList.add('hidden');
+            document.getElementById('private-unlocked-box').classList.remove('hidden');
+            renderOwnerList();
+            renderTimeline();
+            renderCategories();
+        } catch (err) {
+            setLoginError(err.message || "Couldn't sign in rn.");
+        } finally {
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'sign in';
+            }
+        }
+    });
+}').addEventListener('submit', (e) => {
         e.preventDefault();
         isOwnerUnlocked = true;
         authModal.classList.add('hidden');
