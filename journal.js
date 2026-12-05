@@ -85,6 +85,70 @@ function escapeHtml(str = '') {
         .replace(/'/g, '&#39;');
 }
 
+function openEntryModal(entryId = '') {
+    const editorModal = document.getElementById('editor-modal')
+        || document.getElementById('entry-modal')
+        || document.getElementById('journal-editor-modal');
+    const editorForm = document.getElementById('journal-editor-form');
+
+    if (editorForm) {
+        editorForm.reset();
+    }
+
+    const setVal = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.value = val;
+    };
+
+    if (entryId) {
+        const target = entries.find((item) => item.id === entryId);
+        if (target) {
+            setVal('entry-id', target.id);
+            setVal('entry-title', target.title || '');
+            setVal('entry-date', target.date || '');
+            setVal('entry-category', target.category || 'Projects');
+            setVal('entry-visibility', target.visibility || 'public');
+            setVal('entry-tags', Array.isArray(target.tags) ? target.tags.join(', ') : '');
+            setVal('entry-link', target.link || '');
+            setVal('entry-image', target.image || '');
+            setVal('entry-desc', target.description || '');
+            const featEl = document.getElementById('entry-featured');
+            if (featEl) featEl.checked = Boolean(target.featured);
+        }
+    } else {
+        setVal('entry-id', '');
+        const dateEl = document.getElementById('entry-date');
+        if (dateEl && !dateEl.value) {
+            dateEl.value = new Date().toISOString().slice(0, 10);
+        }
+    }
+
+    if (editorModal) {
+        editorModal.classList.remove('hidden');
+        editorModal.classList.add('open');
+        if (editorModal.style.display === 'none') {
+            editorModal.style.display = 'flex';
+        }
+    } else {
+        switchSection('private');
+        const titleInput = document.getElementById('entry-title');
+        if (titleInput) titleInput.focus();
+    }
+}
+
+function closeEntryModal() {
+    const editorModal = document.getElementById('editor-modal')
+        || document.getElementById('entry-modal')
+        || document.getElementById('journal-editor-modal');
+    if (editorModal) {
+        editorModal.classList.add('hidden');
+        editorModal.classList.remove('open');
+    }
+}
+
+window.openEntryModal = openEntryModal;
+window.closeEntryModal = closeEntryModal;
+
 function getVisibleEntries() {
     return entries.filter((item) => {
         if (item.visibility === 'private' && !isOwnerUnlocked) {
@@ -270,6 +334,8 @@ function switchSection(sectionName) {
     });
 }
 
+window.switchSection = switchSection;
+
 async function signInWithEdgeFunction(username, password) {
     if (!supabaseClient) {
         throw new Error("Supabase client isn't initialized bestie.");
@@ -343,6 +409,8 @@ async function signOutOwner() {
     syncVaultVisibility();
 }
 
+window.signOutOwner = signOutOwner;
+
 document.addEventListener('DOMContentLoaded', async () => {
     loadEntries();
 
@@ -381,12 +449,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
-    // Auth modal controls
+    // Auth & editor modal controls
     const authModal = document.getElementById('auth-modal');
     const readerModal = document.getElementById('reader-modal');
+    const editorModal = document.getElementById('editor-modal')
+        || document.getElementById('entry-modal')
+        || document.getElementById('journal-editor-modal');
     const openAuthBtn = document.getElementById('open-auth-modal-btn');
     const closeAuthBtn = document.getElementById('close-auth-btn');
     const closeReaderBtn = document.getElementById('close-reader-btn');
+    const closeEditorBtn = document.getElementById('close-editor-btn') || document.getElementById('close-entry-btn');
 
     if (openAuthBtn && authModal) {
         openAuthBtn.addEventListener('click', () => authModal.classList.remove('hidden'));
@@ -397,10 +469,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (closeReaderBtn && readerModal) {
         closeReaderBtn.addEventListener('click', () => readerModal.classList.add('hidden'));
     }
+    if (closeEditorBtn) {
+        closeEditorBtn.addEventListener('click', () => closeEntryModal());
+    }
 
     window.addEventListener('click', (e) => {
         if (authModal && e.target === authModal) authModal.classList.add('hidden');
         if (readerModal && e.target === readerModal) readerModal.classList.add('hidden');
+        if (editorModal && e.target === editorModal) closeEntryModal();
     });
 
     // Owner login form
@@ -503,6 +579,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             saveEntries();
             editorForm.reset();
             if (existingIdEl) existingIdEl.value = '';
+            closeEntryModal();
             updateStats();
             renderOverview();
             renderTimeline();
@@ -520,23 +597,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const deleteId = e.target.getAttribute('data-delete-id');
 
             if (editId) {
-                const target = entries.find((item) => item.id === editId);
-                if (!target) return;
-                const setVal = (id, val) => {
-                    const el = document.getElementById(id);
-                    if (el) el.value = val;
-                };
-                setVal('entry-id', target.id);
-                setVal('entry-title', target.title || '');
-                setVal('entry-date', target.date || '');
-                setVal('entry-category', target.category || 'Projects');
-                setVal('entry-visibility', target.visibility || 'public');
-                setVal('entry-tags', Array.isArray(target.tags) ? target.tags.join(', ') : '');
-                setVal('entry-link', target.link || '');
-                setVal('entry-image', target.image || '');
-                setVal('entry-desc', target.description || '');
-                const featEl = document.getElementById('entry-featured');
-                if (featEl) featEl.checked = Boolean(target.featured);
+                openEntryModal(editId);
             } else if (deleteId) {
                 entries = entries.filter((item) => item.id !== deleteId);
                 saveEntries();
