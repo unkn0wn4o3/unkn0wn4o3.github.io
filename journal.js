@@ -223,28 +223,49 @@ function syncVaultVisibility() {
     renderOwnerList();
 }
 
+function normalizeSectionName(rawName = '') {
+    const cleaned = String(rawName).trim().toLowerCase();
+    if (cleaned === 'settings' || cleaned === 'backups') return 'backups';
+    return cleaned;
+}
+
 function switchSection(sectionName) {
-    activeSection = sectionName;
-    const sections = document.querySelectorAll('[data-section], .journal-section, .archive-section');
+    const targetKey = normalizeSectionName(sectionName);
+    if (!targetKey) return;
+    activeSection = targetKey;
+
+    const sections = document.querySelectorAll('[data-section], [data-tab-panel], .journal-section, .archive-section, .tab-panel, .section-panel');
     sections.forEach((sec) => {
-        const key = sec.getAttribute('data-section') || sec.id.replace(/^section-/, '');
+        const rawKey = sec.getAttribute('data-section')
+            || sec.getAttribute('data-tab-panel')
+            || sec.id.replace(/^(section-|tab-panel-|panel-)/, '');
+        const key = normalizeSectionName(rawKey);
         if (!key) return;
-        if (key === sectionName) {
+        if (key === targetKey) {
             sec.classList.remove('hidden');
             sec.classList.add('active');
+            if (sec.style.display === 'none') sec.style.display = '';
         } else {
             sec.classList.add('hidden');
             sec.classList.remove('active');
         }
     });
 
-    const navBtns = document.querySelectorAll('[data-nav], .nav-tab, .section-tab');
+    const navBtns = document.querySelectorAll('[data-tab], [data-nav], .nav-pill, .nav-tab, .section-tab');
     navBtns.forEach((btn) => {
-        const target = btn.getAttribute('data-nav') || btn.getAttribute('data-section') || btn.dataset.target || '';
-        if (target && target.includes(sectionName)) {
+        const rawTarget = btn.getAttribute('data-tab')
+            || btn.getAttribute('data-nav')
+            || btn.getAttribute('data-section')
+            || btn.dataset.target
+            || '';
+        const btnKey = normalizeSectionName(rawTarget);
+        if (!btnKey) return;
+        if (btnKey === targetKey) {
             btn.classList.add('active');
-        } else if (target) {
+            btn.setAttribute('aria-selected', 'true');
+        } else {
             btn.classList.remove('active');
+            btn.setAttribute('aria-selected', 'false');
         }
     });
 }
@@ -325,10 +346,14 @@ async function signOutOwner() {
 document.addEventListener('DOMContentLoaded', async () => {
     loadEntries();
 
-    // Navigation buttons
-    document.querySelectorAll('[data-nav]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-            const target = btn.getAttribute('data-nav');
+    // Navigation buttons supporting both data-tab and data-nav
+    document.querySelectorAll('[data-tab], [data-nav], .nav-pill').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            const target = btn.getAttribute('data-tab')
+                || btn.getAttribute('data-nav')
+                || btn.getAttribute('data-section')
+                || btn.dataset.target;
             if (target) switchSection(target);
         });
     });
