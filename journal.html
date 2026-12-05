@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>THE VAULT — lore, side quests & 3am brain dumps</title>
+    <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="journal.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="theme-vault">
+    <div class="ambient-glow"></div>
+    <div class="grain-layer"></div>
+
+    <header class="archive-header">
+        <div class="header-inner">
+            <a href="index.html" class="back-btn">&larr; back to main site (don't get lost bestie)</a>
+            <div class="eyebrow-tag">MAIN CHARACTER LOGS • ZERO FILTER (MOSTLY)</div>
+            <h1 class="archive-title">THE VAULT.</h1>
+            <p class="archive-sub">a cozy espresso-scented vault of side quests, W's, L's, random 3am thoughts & stuff i built instead of touching grass fr ngl.</p>
+
+            <nav class="archive-nav" aria-label="Vault Sections">
+                <button class="nav-pill active" data-tab="overview">01 // overview</button>
+                <button class="nav-pill" data-tab="timeline">02 // timeline</button>
+                <button class="nav-pill" data-tab="categories">03 // categories</button>
+                <button class="nav-pill" data-tab="private">04 // private vault 🔒</button>
+                <button class="nav-pill" data-tab="settings">05 // backups & vibes</button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="archive-main">
+        <section class="tab-panel active" id="panel-overview" data-section="overview">
+            <div class="stats-grid">
+                <div class="stat-card"><span class="stat-num">003</span><span class="stat-label">total logs</span></div>
+                <div class="stat-card"><span class="stat-num">002</span><span class="stat-label">side quests shipped</span></div>
+                <div class="stat-card"><span class="stat-num">001</span><span class="stat-label">core memories</span></div>
+                <div class="stat-card"><span class="stat-num">2026</span><span class="stat-label">current era</span></div>
+            </div>
+            <div class="featured-section">
+                <div class="section-tag-row"><span class="badge-accent">PINNED LORE</span><span class="mono-meta">DEC 2026 • PROJECTS</span></div>
+                <p style="margin-top:20px; color:#9E9589;">[Vault Preview Mode active — step-by-step internal layout setup coming next!]</p>
+            </div>
+        </section>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="journal.config.js"></script>
+    <script src="journal.js"></script>
+</body>
+</html>

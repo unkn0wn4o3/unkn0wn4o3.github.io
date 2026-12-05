@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#080808">
+    <meta name="description" content="The chaotic little corner of the internet belonging to unknown403.">
+    <title>UNKNOWN_403 — main character portal</title>
+    <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&family=Space+Grotesk:wght@300;400;500;600;700&family=VT323&display=swap" rel="stylesheet">
+</head>
+<body class="theme-main">
+    <div class="custom-cursor" id="customCursor" aria-hidden="true">👾</div>
+    <div class="ambient-glow"></div>
+    <div class="grain-layer"></div>
+
+    <!-- Topbar Navigation -->
+    <header class="topbar">
+        <div class="brand-stack">
+            <a class="brand" href="#home"><img src="assets/profile/crown-logo.jpg" alt="Crown logo"><span>UNKNOWN_403</span></a>
+            <p class="profile-five-clue" tabindex="0">WELCOME TO THE TAB I NEVER CLOSE.</p>
+        </div>
+        <nav class="nav" id="nav">
+            <a href="#about">01 / lore</a>
+            <a href="#gaming">02 / pixels</a>
+            <a href="#entertainment">03 / media</a>
+            <a href="#world">04 / random</a>
+            <a href="#projects">05 / build</a>
+            <a href="#socials">06 / stalk</a>
+        </nav>
+    </header>
+
+    <!-- Middle-Left Stacked Docks (AFTERHOURS top, THE VAULT bottom) -->
+    <div class="dock-container-left">
+        <!-- AFTERHOURS Dock (Top) -->
+        <div class="dock-tab dock-afterhours" id="dock-afterhours">
+            <div class="dock-handle">
+                <img src="assets/afterhours/headset-icon.png" alt="AFTERHOURS Icon" class="dock-icon">
+                <span class="dock-label">AFTERHOURS</span>
+            </div>
+            <!-- Dotted Side Panel -->
+            <div class="dock-dotted-panel hidden" id="panel-afterhours">
+                <button class="panel-close-btn" id="close-afterhours">&times;</button>
+                <div class="panel-image-box">
+                    <img src="assets/afterhours/preview-panel.png" alt="AFTERHOURS Preview" class="panel-preview-img">
+                </div>
+                <div class="panel-content-box">
+                    <p class="panel-genz-text">late night freq + forest vibes ngl. touch grass later, queue up rn. 🎧🌲</p>
+                    <a href="afterhours.html" class="panel-cta-btn">spin up afterhours &rarr;</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- THE VAULT Dock (Bottom) -->
+        <div class="dock-tab dock-vault" id="dock-vault">
+            <div class="dock-handle">
+                <img src="images/icon/Vintage Leather Journal with Gold Lock.png" alt="THE VAULT Icon" class="dock-icon">
+                <span class="dock-label">THE VAULT</span>
+            </div>
+            <!-- Dotted Side Panel -->
+            <div class="dock-dotted-panel hidden" id="panel-vault">
+                <button class="panel-close-btn" id="close-vault">&times;</button>
+                <div class="panel-image-box">
+                    <img src="images/preview panal/Moonlit Forest Archive Desk.png" alt="THE VAULT Preview" class="panel-preview-img">
+                </div>
+                <div class="panel-content-box">
+                    <p class="panel-genz-text">3am brain dumps, lore & side quests—locked from nosy ppl fr. ☕🔒</p>
+                    <a href="journal.html" class="panel-cta-btn">slide into the vault &rarr;</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Portal Content -->
+    <main class="main-container">
+        <section class="hero" id="home">
+            <div class="hero-glow"></div>
+            <div class="hero-text">
+                <p class="eyebrow">WELCOME TO THE TAB I NEVER CLOSE.</p>
+                <div class="profile-lockup">
+                    <div class="profile-lockup-copy">
+                        <h1>UNKNOWN_<span>403</span></h1>
+                        <p class="hero-sub">building aesthetic digital artifacts, late-night audio realms & unhinged side quests fr ngl.</p>
+                    </div>
+                    <img src="assets/profile/profile-picture.png" alt="Profile picture" class="profile-pic">
+                </div>
+            </div>
+        </section>
+
+        <section class="section about" id="about">
+            <div class="section-head">
+                <p class="eyebrow">01 / WHO EVEN IS THIS GUY?</p>
+                <h2>THE LORE NOBODY ASKED FOR</h2>
+            </div>
+            <div class="about-grid">
+                <div class="about-card">
+                    <p>code, caffeine energy & 2 brain cells fighting for third place. constantly shipping side quests instead of touching grass fr.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="section gaming" id="gaming">
+            <div class="section-head">
+                <p class="eyebrow">02 / THE PIXEL DEPARTMENT.</p>
+                <h2>PIXELS, RAGE & QUESTIONABLE DECISIONS</h2>
+            </div>
+            <p class="section-desc">fictional worlds > real problems fr.</p>
+        </section>
+
+        <section class="section entertainment" id="entertainment">
+            <div class="section-head">
+                <p class="eyebrow">03 / FICTIONAL PEOPLE ARE ELITE.</p>
+                <h2>ENTERTAINMENT 🍿</h2>
+            </div>
+        </section>
+
+        <section class="section my-world" id="world">
+            <div class="section-head">
+                <p class="eyebrow">04 / RANDOM LORE DROPS.</p>
+                <h2>MY WORLD 🌙</h2>
+            </div>
+        </section>
+
+        <section class="section projects blueprint" id="projects">
+            <div class="section-head">
+                <p class="eyebrow">05 / THE CURRENT BUILD.</p>
+                <h2>THINGS I BUILT INSTEAD OF TOUCHING GRASS</h2>
+            </div>
+            <div class="projects-list">
+                <div class="project-item">
+                    <h3>AFTERHOURS Audio Realm</h3>
+                    <p>Deep forest glassmorphism player with custom mood categories and full-page wallpaper engine.</p>
+                </div>
+                <div class="project-item">
+                    <h3>THE VAULT (Digital Journal)</h3>
+                    <p>Dark espresso hybrid public/private dev log system with Supabase Edge Function security.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="section terminal-section" id="terminal">
+            <div class="section-head">
+                <p class="eyebrow">07 / UNDERGROUND SHELL</p>
+                <h2>TERMINAL 💻</h2>
+            </div>
+            <div class="terminal-box">
+                <div class="terminal-header"><span class="dot red"></span><span class="dot yellow"></span><span class="dot green"></span> bash — 80x24</div>
+                <div class="terminal-body" id="terminal-output">
+                    <p class="term-line">unknown403 v2.0 shell initialized. type 'help' or 'lore'...</p>
+                </div>
+                <div class="terminal-input-row">
+                    <span class="term-prompt">user@unknown403:~$</span>
+                    <input type="text" class="term-input" id="term-input" placeholder="enter command...">
+                </div>
+            </div>
+        </section>
+
+        <section class="section socials" id="socials">
+            <div class="section-head">
+                <p class="eyebrow">06 / STALK RESPONSIBLY.</p>
+                <h2>STALK MY SOCIALS ↗</h2>
+            </div>
+            <div class="socials-links">
+                <a href="https://github.com/unkn0wn4o3" target="_blank" class="social-btn">github ↗</a>
+                <a href="index.html" class="social-btn">stalk responsibly 💀</a>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <a href="#home" class="footer-brand"><img src="assets/profile/crown-logo.jpg" alt=""><span>UNKNOWN_403</span></a>
+        <p>scroll down, bestie! • made with 🖤, caffeine energy & 2 brain cells fighting for third place.</p>
+        <a class="achievement-launcher" href="achievements.html" aria-label="Open Achievements" title="Open Achievements"><img src="assets/achievements/trophy.png" alt=""><span>ACHIEVEMENTS</span></a>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
