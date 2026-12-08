@@ -59,3 +59,12 @@ body.afterhours-page:before{z-index:-1!important}
 .ah-library-panel,.ah-center-stage,.ah-queue-panel{background:rgba(13,23,16,.58)!important;backdrop-filter:blur(13px);-webkit-backdrop-filter:blur(13px)}
 .ah-center-stage{background:rgba(8,16,11,.22)!important}
 .ah-empty-stage{background:rgba(8,16,11,.12)!important}
+
+/* Compact, content-sized footer capsule. */
+.ah-footer{width:max-content;max-width:calc(100% - 24px);margin:25px auto 0!important;padding:10px 16px!important;display:flex!important;flex-direction:row!important;align-items:center;justify-content:center;gap:12px!important;border:1px solid rgba(112,157,123,.34)!important;border-radius:14px!important;background:rgba(9,17,12,.78)!important;text-align:center!important;line-height:1.45}
+.ah-footer span{white-space:normal}
+@media(max-width:680px){.ah-footer{width:max-content;max-width:calc(100% - 24px);flex-direction:row!important;flex-wrap:wrap;gap:5px 10px!important;padding:9px 12px!important}}
+
+/* Selective body-copy sizing refinement; preserve controls and metadata scale. */
+.ah-heading>p:last-child,.ah-queue-intro,.ah-settings-note,.ah-empty-stage>div>p:not(.ah-stage-kicker),.ah-library-note{font-size:.76rem!important;line-height:1.55}
+.ah-settings>p,.ah-now-panel p{font-size:.78rem!important;line-height:1.55}

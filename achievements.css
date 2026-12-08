@@ -88,3 +88,8 @@ body.achievement-archive .achievement-toast{border-color:#76539a;background:line
 body.achievement-archive .achievement-toast-mark{color:#c9a8ff}
 body.achievement-archive .achievement-toast small{color:#b69ae8}
 body.achievement-archive .achievement-toast strong{color:#f0eafa}
+
+/* Selective body-copy sizing refinement; keep archive micro-labels unchanged. */
+.archive-intro{font-size:clamp(.84rem,1.4vw,.96rem)!important;line-height:1.55}
+.badge-copy>p:not(.badge-condition),.badge-description{font-size:10px!important;line-height:1.55}
+.archive-footer-note p{font-size:11px!important;line-height:1.6}
