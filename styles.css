@@ -1061,19 +1061,6 @@ footer>small.egg-copyright{bottom:13px!important}
 .section-head h2{font-size:clamp(1.85rem,4.2vw,3.65rem)!important}
 .subhead h3{font-size:1.2rem!important}
 .btn{font-size:.8rem!important}
-/* 4) Compact the two independent left docks and their preview panels, vertically centred. */
-.afterhours-entry{top:calc(50% - 48px)!important;left:0!important;bottom:auto!important;transform:translateY(-50%)!important}
-.vault-entry{top:calc(50% + 48px)!important;left:0!important;bottom:auto!important;transform:translateY(-50%)!important}
-.afterhours-headphone-tab,.vault-tab{width:88px!important;min-width:88px!important;height:88px!important;padding:8px 6px!important;gap:2px!important}
-.afterhours-headphone-image,.vault-icon{width:36px!important;height:36px!important}
-.afterhours-preview{width:min(270px,calc(100vw - 82px))!important;grid-template-columns:76px minmax(0,1fr)!important;gap:9px!important;padding:9px!important}
-.afterhours-preview-art{min-height:92px!important}
-.afterhours-preview-card strong{font-size:.98rem!important}
-.afterhours-preview-copy{font-size:.62rem!important}
-.vault-preview{width:min(270px,calc(100vw - 82px))!important;gap:8px!important;padding:9px!important}
-.vault-preview-image{height:112px!important}
-.vault-preview-intro strong{font-size:1rem!important}
-.vault-preview-intro p,.vault-preview-card span:last-child{font-size:.64rem!important}
 /* 5) Remove the small frame rotation and centre the portrait in its visual frame. */
 .hero-portrait{width:min(100%,330px)!important;justify-self:center!important;display:flex;flex-direction:column;align-items:center}
 .portrait-frame{width:100%;margin:0 auto;transform:none!important;transform-origin:center!important}
@@ -1082,11 +1069,6 @@ footer>small.egg-copyright{bottom:13px!important}
 .egg-room-ready{right:16px!important;bottom:76px!important;z-index:131!important;display:inline-flex;align-items:center;justify-content:center;max-width:calc(100vw - 32px);padding:8px 11px;border:1px solid rgba(201,61,74,.55);border-radius:8px;background:rgba(12,8,9,.94);box-shadow:0 8px 24px #0009,0 0 14px rgba(201,61,74,.12);font-size:9px!important;line-height:1.4;letter-spacing:.1em;white-space:normal;text-align:center;}
 @media(max-width:760px){
  .topbar nav a{padding:10px 9px}
- .afterhours-entry{top:calc(50% - 43px)!important;bottom:auto!important;transform:translateY(-50%)!important}
- .vault-entry{top:calc(50% + 43px)!important;bottom:auto!important;transform:translateY(-50%)!important}
- .afterhours-headphone-tab,.vault-tab{width:76px!important;min-width:76px!important;height:76px!important}
- .afterhours-headphone-image,.vault-icon{width:31px!important;height:31px!important}
- .afterhours-preview,.vault-preview{left:58px!important;width:min(252px,calc(100vw - 68px))!important}
  .egg-room-ready{right:10px!important;bottom:64px!important;max-width:calc(100vw - 20px);font-size:8px!important}
  .hero-line{font-size:1.12rem!important}
 }
